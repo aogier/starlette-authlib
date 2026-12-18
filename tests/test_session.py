@@ -6,6 +6,7 @@ import pytest
 from starlette.applications import Starlette
 from starlette.datastructures import Secret
 from starlette.middleware import Middleware
+from starlette.middleware.sessions import SessionMiddleware as StarletteMiddleware
 from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 from starlette.testclient import TestClient
@@ -16,6 +17,11 @@ from starlette_authlib.middleware import (
 )
 
 KEYS_DIR = os.path.join(os.path.dirname(__file__), "..", "sample_app", "keys")
+
+# run a test against Starlette's own middleware too, to check we are a drop-in
+both_middlewares = pytest.mark.parametrize(
+    "middleware", (SessionMiddleware, StarletteMiddleware), ids=("authlib", "starlette")
+)
 
 
 def view_session(request):
@@ -390,13 +396,14 @@ def test_genuine_rs256_still_accepted():
     assert response["session"]["some"] == "data"
 
 
-def test_session_without_max_age_does_not_expire(monkeypatch):
+@both_middlewares
+def test_session_without_max_age_does_not_expire(monkeypatch, middleware):
     """With max_age=None the session is a browser-session cookie: no `exp`
     claim is written, so the session must survive later requests."""
     import time as _time
 
     app = create_app()
-    app.add_middleware(SessionMiddleware, secret_key="example", max_age=None)
+    app.add_middleware(middleware, secret_key="example", max_age=None)
     client = TestClient(app)
 
     response = client.post("/update_session", json={"some": "data"})
@@ -406,3 +413,21 @@ def test_session_without_max_age_does_not_expire(monkeypatch):
     monkeypatch.setattr(_time, "time", lambda: real_time() + 60)
     response = client.get("/view_session")
     assert response.json() == {"session": {"some": "data"}}
+
+
+@both_middlewares
+def test_session_with_zero_max_age_expires(monkeypatch, middleware):
+    """max_age=0 is not max_age=None: `exp` is written and the session expires."""
+    import time as _time
+
+    app = create_app()
+    app.add_middleware(middleware, secret_key="example", max_age=0)
+    client = TestClient(app)
+
+    response = client.post("/update_session", json={"some": "data"})
+    assert response.json() == {"session": {"some": "data"}}
+
+    real_time = _time.time
+    monkeypatch.setattr(_time, "time", lambda: real_time() + 60)
+    response = client.get("/view_session")
+    assert response.json() == {"session": {}}
