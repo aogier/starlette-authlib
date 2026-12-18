@@ -388,3 +388,21 @@ def test_genuine_rs256_still_accepted():
     assert response.json() == {"session": {"some": "data"}}
     response = client.get("/view_session").json()
     assert response["session"]["some"] == "data"
+
+
+def test_session_without_max_age_does_not_expire(monkeypatch):
+    """With max_age=None the session is a browser-session cookie: no `exp`
+    claim is written, so the session must survive later requests."""
+    import time as _time
+
+    app = create_app()
+    app.add_middleware(SessionMiddleware, secret_key="example", max_age=None)
+    client = TestClient(app)
+
+    response = client.post("/update_session", json={"some": "data"})
+    assert response.json() == {"session": {"some": "data"}}
+
+    real_time = _time.time
+    monkeypatch.setattr(_time, "time", lambda: real_time() + 60)
+    response = client.get("/view_session")
+    assert response.json() == {"session": {"some": "data"}}
