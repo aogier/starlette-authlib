@@ -1696,7 +1696,7 @@ wheels = [
 
 [[package]]
 name = "starlette-authlib"
-version = "0.3.31"
+version = "0.3.32"
 source = { editable = "." }
 default-groups = "all"
 dependencies = [
