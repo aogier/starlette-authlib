@@ -18,7 +18,7 @@ components.
 
 ## Requirements
 
-* Python 3.10+
+* Python 3.11+
 * Starlette 0.9+
 
 ## Installation

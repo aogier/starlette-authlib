@@ -3,7 +3,7 @@ name = "starlette-authlib"
 version = "0.3.32"
 description = "A drop-in replacement for Starlette session middleware, using authlib's jwt"
 authors = [{ name = "Alessandro Ogier", email = "alessandro.ogier@gmail.com" }]
-requires-python = ">=3.10,<4"
+requires-python = ">=3.11,<4"
 readme = "README.md"
 dependencies = ["authlib>=1.10,<1.11", "starlette<1.12"]
 license = "BSD-3-Clause"
